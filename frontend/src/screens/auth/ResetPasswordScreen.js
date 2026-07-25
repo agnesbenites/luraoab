@@ -12,7 +12,7 @@ import { useNavigation } from '@react-navigation/native';
 import { supabase } from '../../../db/supabase';
 
 export default function ResetPasswordScreen() {
-  const navigation = useNavigation<any>();
+  const navigation = useNavigation();
   const [novaSenha, setNovaSenha] = useState('');
   const [confirmarSenha, setConfirmarSenha] = useState('');
   const [loading, setLoading] = useState(false);

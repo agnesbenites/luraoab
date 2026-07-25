@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import {
   View, Text, StyleSheet, ScrollView, TouchableOpacity,
-  TextInput, ActivityIndicator, Modal, Share, Alert
+  TextInput, ActivityIndicator, Modal, Share, Alert, useWindowDimensions
 } from 'react-native';
 import Groq from 'groq-sdk';
 import { supabase } from '../lib/supabase';
@@ -74,21 +74,21 @@ const ARTIGOS_ESTRATEGICOS = [
 
 export default function VadeMecumScreen() {
   const { user } = useAuth();
+  const { width } = useWindowDimensions();
+  const isTablet = width >= 768;
+
   const [aba, setAba] = useState('busca');
 
-  // Busca livre
   const [busca, setBusca] = useState('');
   const [resultado, setResultado] = useState('');
   const [loadingBusca, setLoadingBusca] = useState(false);
 
-  // Por lei
   const [leiSelecionada, setLeiSelecionada] = useState(null);
   const [perguntaLei, setPerguntaLei] = useState('');
   const [respostaLei, setRespostaLei] = useState('');
   const [loadingLei, setLoadingLei] = useState(false);
   const [articuloExpandido, setArticuloExpandido] = useState(null);
 
-  // Marcações
   const [marcacoes, setMarcacoes] = useState([]);
   const [loadingMarcacoes, setLoadingMarcacoes] = useState(false);
   const [modalMarcar, setModalMarcar] = useState(false);
@@ -99,7 +99,6 @@ export default function VadeMecumScreen() {
   const [salvando, setSalvando] = useState(false);
   const [filtroLei, setFiltroLei] = useState('todas');
 
-  // Debounce do modal
   const [previewArtigo, setPreviewArtigo] = useState('');
   const [loadingPreview, setLoadingPreview] = useState(false);
   const debounceRef = useRef(null);
@@ -257,13 +256,11 @@ Sempre cite o artigo exato, sua redação atualizada e o que a FGV costuma cobra
     }
   }
 
-  // Leis únicas para filtro
   const leisUnicas = ['todas', ...new Set(marcacoes.map(m => m.lei))];
   const marcacoesFiltradas = filtroLei === 'todas'
     ? marcacoes
     : marcacoes.filter(m => m.lei === filtroLei);
 
-  // Agrupa por lei para exibição
   const marcacoesAgrupadas = marcacoesFiltradas.reduce((acc, m) => {
     if (!acc[m.lei]) acc[m.lei] = [];
     acc[m.lei].push(m);
@@ -282,12 +279,7 @@ Sempre cite o artigo exato, sua redação atualizada e o que a FGV costuma cobra
       </View>
 
       {/* Abas */}
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        style={styles.abasScroll}
-        contentContainerStyle={styles.abasContent}
-      >
+      <View style={[styles.abasWrap, isTablet && styles.abasWrapTablet]}>
         {[
           { key: 'busca', label: '🔍 Busca' },
           { key: 'leis', label: '📚 Por Lei' },
@@ -296,7 +288,11 @@ Sempre cite o artigo exato, sua redação atualizada e o que a FGV costuma cobra
         ].map(a => (
           <TouchableOpacity
             key={a.key}
-            style={[styles.aba, aba === a.key && styles.abaAtiva]}
+            style={[
+              styles.aba,
+              isTablet && styles.abaTablet,
+              aba === a.key && styles.abaAtiva,
+            ]}
             onPress={() => setAba(a.key)}
           >
             <Text style={[styles.abaText, aba === a.key && styles.abaTextAtiva]}>
@@ -304,276 +300,277 @@ Sempre cite o artigo exato, sua redação atualizada e o que a FGV costuma cobra
             </Text>
           </TouchableOpacity>
         ))}
-      </ScrollView>
+      </View>
 
       <ScrollView showsVerticalScrollIndicator={false} style={styles.scroll}>
 
-        {/* ABA: BUSCA LIVRE */}
-        {aba === 'busca' && (
-          <View style={styles.section}>
-            <Text style={styles.sectionTitle}>Busca Livre</Text>
-            <Text style={styles.sectionDesc}>Digite um artigo, lei, instituto ou dúvida jurídica.</Text>
-            <View style={styles.inputRow}>
-              <TextInput
-                style={styles.input}
-                placeholder='Ex: "Art. 5º CF", "prazo HC", "dolo eventual"'
-                placeholderTextColor="#94A3B8"
-                value={busca}
-                onChangeText={setBusca}
-                onSubmitEditing={buscarLivre}
-                returnKeyType="search"
-              />
-              <TouchableOpacity style={styles.btnBuscar} onPress={buscarLivre} disabled={loadingBusca}>
-                {loadingBusca
-                  ? <ActivityIndicator color="#FFF" size="small" />
-                  : <Text style={styles.btnBuscarText}>→</Text>
-                }
-              </TouchableOpacity>
-            </View>
-            {resultado !== '' && (
-              <View style={styles.resultadoCard}>
-                <Text style={styles.resultadoText}>{resultado}</Text>
-              </View>
-            )}
-          </View>
-        )}
+        <View style={[styles.contentWrap, isTablet && styles.contentWrapTablet]}>
 
-        {/* ABA: POR LEI */}
-        {aba === 'leis' && !leiSelecionada && (
-          <View style={styles.section}>
-            <Text style={styles.sectionTitle}>Escolha a Legislação</Text>
-            {LEIS.map(lei => (
-              <TouchableOpacity
-                key={lei.id}
-                style={styles.leiCard}
-                onPress={() => { setLeiSelecionada(lei); setRespostaLei(''); setPerguntaLei(''); }}
-              >
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.leiLabel}>{lei.label}</Text>
-                  <Text style={styles.leiDesc}>{lei.desc}</Text>
+          {/* ABA: BUSCA LIVRE */}
+          {aba === 'busca' && (
+            <View style={styles.section}>
+              <Text style={styles.sectionTitle}>Busca Livre</Text>
+              <Text style={styles.sectionDesc}>Digite um artigo, lei, instituto ou dúvida jurídica.</Text>
+              <View style={styles.inputRow}>
+                <TextInput
+                  style={styles.input}
+                  placeholder='Ex: "Art. 5º CF", "prazo HC", "dolo eventual"'
+                  placeholderTextColor="#94A3B8"
+                  value={busca}
+                  onChangeText={setBusca}
+                  onSubmitEditing={buscarLivre}
+                  returnKeyType="search"
+                />
+                <TouchableOpacity style={styles.btnBuscar} onPress={buscarLivre} disabled={loadingBusca}>
+                  {loadingBusca
+                    ? <ActivityIndicator color="#FFF" size="small" />
+                    : <Text style={styles.btnBuscarText}>→</Text>
+                  }
+                </TouchableOpacity>
+              </View>
+              {resultado !== '' && (
+                <View style={styles.resultadoCard}>
+                  <Text style={styles.resultadoText}>{resultado}</Text>
                 </View>
-                <Text style={styles.chevron}>›</Text>
-              </TouchableOpacity>
-            ))}
-          </View>
-        )}
-
-        {aba === 'leis' && leiSelecionada && (
-          <View style={styles.section}>
-            <TouchableOpacity onPress={() => setLeiSelecionada(null)} style={styles.btnVoltar}>
-              <Text style={styles.btnVoltarText}>← Voltar</Text>
-            </TouchableOpacity>
-            <Text style={styles.sectionTitle}>{leiSelecionada.label}</Text>
-            {ARTIGOS_ESTRATEGICOS.filter(a =>
-              leiSelecionada.label.toLowerCase().includes(
-                a.disciplina.split(' ').slice(1).join(' ').toLowerCase().split('/')[0].trim()
-              )
-            ).map((bloco, i) => (
-              <View key={i} style={styles.artigosCard}>
-                <Text style={styles.artigosTitle}>⭐ Artigos estratégicos — toque para marcar</Text>
-                {bloco.artigos.map((art, j) => {
-                  // Extrai só "Art. Xº" do texto completo
-                  const numero = art.split('—')[0].trim();
-                  return (
-                    <TouchableOpacity
-                      key={j}
-                      style={styles.artigoItemRow}
-                      onPress={() => {
-                        setNovaLei(leiSelecionada.id);
-                        setNovoArtigo(numero);
-                        setNovaDescricao(art.split('—')[1]?.trim() ?? '');
-                        setPreviewArtigo('');
-                        setCorSelecionada(null);
-                        setModalMarcar(true);
-                      }}
-                    >
-                      <View style={{ flex: 1 }}>
-                        <Text style={styles.artigoItem}>• {art}</Text>
-                      </View>
-                      <Text style={styles.artigoMarcarBtn}>🖊️</Text>
-                    </TouchableOpacity>
-                  );
-                })}
-              </View>
-            ))}
-            <Text style={styles.sectionDesc}>Digite sua dúvida sobre {leiSelecionada.desc}:</Text>
-            <View style={styles.inputRow}>
-              <TextInput
-                style={styles.input}
-                placeholder={`Ex: "O que diz o Art. 5º, LXVIII?"`}
-                placeholderTextColor="#94A3B8"
-                value={perguntaLei}
-                onChangeText={setPerguntaLei}
-                onSubmitEditing={consultarLei}
-                returnKeyType="search"
-              />
-              <TouchableOpacity style={styles.btnBuscar} onPress={consultarLei} disabled={loadingLei}>
-                {loadingLei
-                  ? <ActivityIndicator color="#FFF" size="small" />
-                  : <Text style={styles.btnBuscarText}>→</Text>
-                }
-              </TouchableOpacity>
+              )}
             </View>
-            {respostaLei !== '' && (
-              <View style={styles.resultadoCard}>
-                <Text style={styles.resultadoText}>{respostaLei}</Text>
-              </View>
-            )}
-          </View>
-        )}
+          )}
 
-        {/* ABA: MINHAS MARCAÇÕES */}
-        {aba === 'minhas' && (
-          <View style={styles.section}>
-            <View style={styles.marcacoesHeader}>
-              <View>
-                <Text style={styles.sectionTitle}>Minhas Marcações</Text>
-                <Text style={styles.sectionDesc}>
-                  {marcacoes.length} artigo{marcacoes.length !== 1 ? 's' : ''} salvo{marcacoes.length !== 1 ? 's' : ''}
-                </Text>
-              </View>
-              <TouchableOpacity style={styles.btnNovaMarc} onPress={() => setModalMarcar(true)}>
-                <Text style={styles.btnNovaMarcText}>+ Marcar</Text>
-              </TouchableOpacity>
+          {/* ABA: POR LEI */}
+          {aba === 'leis' && !leiSelecionada && (
+            <View style={styles.section}>
+              <Text style={styles.sectionTitle}>Escolha a Legislação</Text>
+              {LEIS.map(lei => (
+                <TouchableOpacity
+                  key={lei.id}
+                  style={styles.leiCard}
+                  onPress={() => { setLeiSelecionada(lei); setRespostaLei(''); setPerguntaLei(''); }}
+                >
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.leiLabel}>{lei.label}</Text>
+                    <Text style={styles.leiDesc}>{lei.desc}</Text>
+                  </View>
+                  <Text style={styles.chevron}>›</Text>
+                </TouchableOpacity>
+              ))}
             </View>
+          )}
 
-            {/* Filtro por lei */}
-            {marcacoes.length > 0 && (
-              <>
-                <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 16 }}>
-                  <View style={{ flexDirection: 'row', gap: 8 }}>
-                    {leisUnicas.map(l => (
+          {aba === 'leis' && leiSelecionada && (
+            <View style={styles.section}>
+              <TouchableOpacity onPress={() => setLeiSelecionada(null)} style={styles.btnVoltar}>
+                <Text style={styles.btnVoltarText}>← Voltar</Text>
+              </TouchableOpacity>
+              <Text style={styles.sectionTitle}>{leiSelecionada.label}</Text>
+              {ARTIGOS_ESTRATEGICOS.filter(a =>
+                leiSelecionada.label.toLowerCase().includes(
+                  a.disciplina.split(' ').slice(1).join(' ').toLowerCase().split('/')[0].trim()
+                )
+              ).map((bloco, i) => (
+                <View key={i} style={styles.artigosCard}>
+                  <Text style={styles.artigosTitle}>⭐ Artigos estratégicos — toque para marcar</Text>
+                  {bloco.artigos.map((art, j) => {
+                    const numero = art.split('—')[0].trim();
+                    return (
                       <TouchableOpacity
-                        key={l}
-                        style={[styles.filtroBadge, filtroLei === l && styles.filtroBadgeAtivo]}
-                        onPress={() => setFiltroLei(l)}
+                        key={j}
+                        style={styles.artigoItemRow}
+                        onPress={() => {
+                          setNovaLei(leiSelecionada.id);
+                          setNovoArtigo(numero);
+                          setNovaDescricao(art.split('—')[1]?.trim() ?? '');
+                          setPreviewArtigo('');
+                          setCorSelecionada(null);
+                          setModalMarcar(true);
+                        }}
                       >
-                        <Text style={[styles.filtroBadgeText, filtroLei === l && { color: '#FFF' }]}>
-                          {l === 'todas' ? 'Todas' : l}
-                        </Text>
+                        <View style={{ flex: 1 }}>
+                          <Text style={styles.artigoItem}>• {art}</Text>
+                        </View>
+                        <Text style={styles.artigoMarcarBtn}>🖊️</Text>
                       </TouchableOpacity>
+                    );
+                  })}
+                </View>
+              ))}
+              <Text style={styles.sectionDesc}>Digite sua dúvida sobre {leiSelecionada.desc}:</Text>
+              <View style={styles.inputRow}>
+                <TextInput
+                  style={styles.input}
+                  placeholder={`Ex: "O que diz o Art. 5º, LXVIII?"`}
+                  placeholderTextColor="#94A3B8"
+                  value={perguntaLei}
+                  onChangeText={setPerguntaLei}
+                  onSubmitEditing={consultarLei}
+                  returnKeyType="search"
+                />
+                <TouchableOpacity style={styles.btnBuscar} onPress={consultarLei} disabled={loadingLei}>
+                  {loadingLei
+                    ? <ActivityIndicator color="#FFF" size="small" />
+                    : <Text style={styles.btnBuscarText}>→</Text>
+                  }
+                </TouchableOpacity>
+              </View>
+              {respostaLei !== '' && (
+                <View style={styles.resultadoCard}>
+                  <Text style={styles.resultadoText}>{respostaLei}</Text>
+                </View>
+              )}
+            </View>
+          )}
+
+          {/* ABA: MINHAS MARCAÇÕES */}
+          {aba === 'minhas' && (
+            <View style={styles.section}>
+              <View style={styles.marcacoesHeader}>
+                <View>
+                  <Text style={styles.sectionTitle}>Minhas Marcações</Text>
+                  <Text style={styles.sectionDesc}>
+                    {marcacoes.length} artigo{marcacoes.length !== 1 ? 's' : ''} salvo{marcacoes.length !== 1 ? 's' : ''}
+                  </Text>
+                </View>
+                <TouchableOpacity style={styles.btnNovaMarc} onPress={() => setModalMarcar(true)}>
+                  <Text style={styles.btnNovaMarcText}>+ Marcar</Text>
+                </TouchableOpacity>
+              </View>
+
+              {marcacoes.length > 0 && (
+                <>
+                  <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 16 }}>
+                    <View style={{ flexDirection: 'row', gap: 8 }}>
+                      {leisUnicas.map(l => (
+                        <TouchableOpacity
+                          key={l}
+                          style={[styles.filtroBadge, filtroLei === l && styles.filtroBadgeAtivo]}
+                          onPress={() => setFiltroLei(l)}
+                        >
+                          <Text style={[styles.filtroBadgeText, filtroLei === l && { color: '#FFF' }]}>
+                            {l === 'todas' ? 'Todas' : l}
+                          </Text>
+                        </TouchableOpacity>
+                      ))}
+                    </View>
+                  </ScrollView>
+
+                  <TouchableOpacity style={styles.btnExportar} onPress={exportarLista}>
+                    <Text style={styles.btnExportarText}>📤 Exportar lista para o vade físico</Text>
+                  </TouchableOpacity>
+                </>
+              )}
+
+              {loadingMarcacoes ? (
+                <ActivityIndicator color="#4F46E5" style={{ marginTop: 40 }} />
+              ) : marcacoes.length === 0 ? (
+                <View style={styles.emptyMarcacoes}>
+                  <Text style={styles.emptyIcon}>🖊️</Text>
+                  <Text style={styles.emptyTitle}>Nenhuma marcação ainda</Text>
+                  <Text style={styles.emptyDesc}>
+                    Conforme for estudando e respondendo questões, marque os artigos que usar para criar sua lista de marcação no vade físico.
+                  </Text>
+                  <TouchableOpacity style={styles.btnNovaMarc} onPress={() => setModalMarcar(true)}>
+                    <Text style={styles.btnNovaMarcText}>+ Adicionar primeiro artigo</Text>
+                  </TouchableOpacity>
+                </View>
+              ) : (
+                Object.entries(marcacoesAgrupadas).map(([lei, arts]) => (
+                  <View key={lei} style={styles.grupoCard}>
+                    <Text style={styles.grupoTitulo}>📚 {lei}</Text>
+                    {arts.map(m => (
+                      <View key={m.id} style={styles.marcacaoItem}>
+                        <Text style={styles.marcacaoEmoji}>{m.cor_emoji}</Text>
+                        <View style={{ flex: 1 }}>
+                          <Text style={styles.marcacaoArtigo}>{m.artigo}</Text>
+                          {m.descricao && (
+                            <Text style={styles.marcacaoDesc}>{m.descricao}</Text>
+                          )}
+                          <Text style={styles.marcacaoCor}>
+                            {CORES.find(c => c.cor === m.cor)?.uso ?? ''}
+                          </Text>
+                        </View>
+                        <TouchableOpacity onPress={() => excluirMarcacao(m.id)} style={styles.btnExcluir}>
+                          <Text style={styles.btnExcluirText}>✕</Text>
+                        </TouchableOpacity>
+                      </View>
                     ))}
                   </View>
-                </ScrollView>
-
-                {/* Botão exportar */}
-                <TouchableOpacity style={styles.btnExportar} onPress={exportarLista}>
-                  <Text style={styles.btnExportarText}>📤 Exportar lista para o vade físico</Text>
-                </TouchableOpacity>
-              </>
-            )}
-
-            {loadingMarcacoes ? (
-              <ActivityIndicator color="#4F46E5" style={{ marginTop: 40 }} />
-            ) : marcacoes.length === 0 ? (
-              <View style={styles.emptyMarcacoes}>
-                <Text style={styles.emptyIcon}>🖊️</Text>
-                <Text style={styles.emptyTitle}>Nenhuma marcação ainda</Text>
-                <Text style={styles.emptyDesc}>
-                  Conforme for estudando e respondendo questões, marque os artigos que usar para criar sua lista de marcação no vade físico.
-                </Text>
-                <TouchableOpacity style={styles.btnNovaMarc} onPress={() => setModalMarcar(true)}>
-                  <Text style={styles.btnNovaMarcText}>+ Adicionar primeiro artigo</Text>
-                </TouchableOpacity>
-              </View>
-            ) : (
-              Object.entries(marcacoesAgrupadas).map(([lei, arts]) => (
-                <View key={lei} style={styles.grupoCard}>
-                  <Text style={styles.grupoTitulo}>📚 {lei}</Text>
-                  {arts.map(m => (
-                    <View key={m.id} style={styles.marcacaoItem}>
-                      <Text style={styles.marcacaoEmoji}>{m.cor_emoji}</Text>
-                      <View style={{ flex: 1 }}>
-                        <Text style={styles.marcacaoArtigo}>{m.artigo}</Text>
-                        {m.descricao && (
-                          <Text style={styles.marcacaoDesc}>{m.descricao}</Text>
-                        )}
-                        <Text style={styles.marcacaoCor}>
-                          {CORES.find(c => c.cor === m.cor)?.uso ?? ''}
-                        </Text>
-                      </View>
-                      <TouchableOpacity onPress={() => excluirMarcacao(m.id)} style={styles.btnExcluir}>
-                        <Text style={styles.btnExcluirText}>✕</Text>
-                      </TouchableOpacity>
-                    </View>
-                  ))}
-                </View>
-              ))
-            )}
-          </View>
-        )}
-
-        {/* ABA: TÉCNICA */}
-        {aba === 'marcacao' && (
-          <View style={styles.section}>
-            <View style={styles.alertCard}>
-              <Text style={styles.alertTitle}>📋 Regras do Edital OAB</Text>
-              <Text style={styles.alertItem}>✅ Grifos coloridos com marca-texto</Text>
-              <Text style={styles.alertItem}>✅ Clips coloridos nas páginas</Text>
-              <Text style={styles.alertItem}>✅ Remissões simples: → art. 5º CF</Text>
-              <Text style={styles.alertItem}>✅ Marca-texto em GEL (não mancha)</Text>
-              <Text style={[styles.alertItem, { color: '#EF4444' }]}>❌ Post-its com anotações</Text>
-              <Text style={[styles.alertItem, { color: '#EF4444' }]}>❌ Roteiros de peças nas margens</Text>
-              <Text style={[styles.alertItem, { color: '#EF4444' }]}>❌ Remissões que estruturem resposta</Text>
+                ))
+              )}
             </View>
+          )}
 
-            <Text style={styles.sectionTitle}>🖇️ Clips por Matéria</Text>
-            <Text style={styles.sectionDesc}>Mini clips coloridos na lateral para navegar rápido na prova.</Text>
-            {CLIPS.map((c, i) => (
-              <View key={i} style={styles.clipCard}>
-                <Text style={styles.clipCor}>{c.cor}</Text>
-                <Text style={styles.clipMateria}>{c.materia}</Text>
+          {/* ABA: TÉCNICA */}
+          {aba === 'marcacao' && (
+            <View style={styles.section}>
+              <View style={styles.alertCard}>
+                <Text style={styles.alertTitle}>📋 Regras do Edital OAB</Text>
+                <Text style={styles.alertItem}>✅ Grifos coloridos com marca-texto</Text>
+                <Text style={styles.alertItem}>✅ Clips coloridos nas páginas</Text>
+                <Text style={styles.alertItem}>✅ Remissões simples: → art. 5º CF</Text>
+                <Text style={styles.alertItem}>✅ Marca-texto em GEL (não mancha)</Text>
+                <Text style={[styles.alertItem, { color: '#EF4444' }]}>❌ Post-its com anotações</Text>
+                <Text style={[styles.alertItem, { color: '#EF4444' }]}>❌ Roteiros de peças nas margens</Text>
+                <Text style={[styles.alertItem, { color: '#EF4444' }]}>❌ Remissões que estruturem resposta</Text>
               </View>
-            ))}
 
-            <Text style={[styles.sectionTitle, { marginTop: 24 }]}>🖊️ Marca-texto em Gel</Text>
-            <Text style={styles.sectionDesc}>Gel não borra o papel. Cada cor com uma função específica.</Text>
-            {CORES.map((m, i) => (
-              <View key={i} style={styles.marcadorCard}>
-                <Text style={styles.marcadorCor}>{m.emoji}</Text>
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.marcadorTipo}>{m.tipo}</Text>
-                  <Text style={styles.marcadorUso}>{m.uso}</Text>
+              <Text style={styles.sectionTitle}>🖇️ Clips por Matéria</Text>
+              <Text style={styles.sectionDesc}>Mini clips coloridos na lateral para navegar rápido na prova.</Text>
+              {CLIPS.map((c, i) => (
+                <View key={i} style={styles.clipCard}>
+                  <Text style={styles.clipCor}>{c.cor}</Text>
+                  <Text style={styles.clipMateria}>{c.materia}</Text>
                 </View>
-              </View>
-            ))}
+              ))}
 
-            <Text style={[styles.sectionTitle, { marginTop: 24 }]}>🔄 Ciclo de Marcação</Text>
-            <Text style={styles.sectionDesc}>Marcar conforme pratica — não antes.</Text>
-            {[
-              { num: '1', text: 'Responda a questão dissertativa ou peça prática' },
-              { num: '2', text: 'Pesquise o artigo/súmula que fundamentou sua resposta' },
-              { num: '3', text: 'Registre no app (aba Marcações) com a cor correta' },
-              { num: '4', text: 'Exporte a lista e marque no vade físico' },
-              { num: '5', text: 'Na prova: você já sabe onde cada artigo está' },
-            ].map((p, i) => (
-              <View key={i} style={styles.cicloItem}>
-                <View style={styles.cicloNum}>
-                  <Text style={styles.cicloNumText}>{p.num}</Text>
+              <Text style={[styles.sectionTitle, { marginTop: 24 }]}>🖊️ Marca-texto em Gel</Text>
+              <Text style={styles.sectionDesc}>Gel não borra o papel. Cada cor com uma função específica.</Text>
+              {CORES.map((m, i) => (
+                <View key={i} style={styles.marcadorCard}>
+                  <Text style={styles.marcadorCor}>{m.emoji}</Text>
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.marcadorTipo}>{m.tipo}</Text>
+                    <Text style={styles.marcadorUso}>{m.uso}</Text>
+                  </View>
                 </View>
-                <Text style={styles.cicloText}>{p.text}</Text>
-              </View>
-            ))}
+              ))}
 
-            <Text style={[styles.sectionTitle, { marginTop: 24 }]}>⭐ Artigos Estratégicos</Text>
-            <Text style={styles.sectionDesc}>Aparecem com mais frequência nas peças práticas.</Text>
-            {ARTIGOS_ESTRATEGICOS.map((bloco, i) => (
-              <TouchableOpacity
-                key={i}
-                style={styles.blocoCard}
-                onPress={() => setArticuloExpandido(articuloExpandido === i ? null : i)}
-              >
-                <View style={styles.blocoHeader}>
-                  <Text style={styles.blocoTitulo}>{bloco.disciplina}</Text>
-                  <Text style={styles.chevron}>{articuloExpandido === i ? '↑' : '↓'}</Text>
+              <Text style={[styles.sectionTitle, { marginTop: 24 }]}>🔄 Ciclo de Marcação</Text>
+              <Text style={styles.sectionDesc}>Marcar conforme pratica — não antes.</Text>
+              {[
+                { num: '1', text: 'Responda a questão dissertativa ou peça prática' },
+                { num: '2', text: 'Pesquise o artigo/súmula que fundamentou sua resposta' },
+                { num: '3', text: 'Registre no app (aba Marcações) com a cor correta' },
+                { num: '4', text: 'Exporte a lista e marque no vade físico' },
+                { num: '5', text: 'Na prova: você já sabe onde cada artigo está' },
+              ].map((p, i) => (
+                <View key={i} style={styles.cicloItem}>
+                  <View style={styles.cicloNum}>
+                    <Text style={styles.cicloNumText}>{p.num}</Text>
+                  </View>
+                  <Text style={styles.cicloText}>{p.text}</Text>
                 </View>
-                {articuloExpandido === i && bloco.artigos.map((art, j) => (
-                  <Text key={j} style={styles.artigoItem}>• {art}</Text>
-                ))}
-              </TouchableOpacity>
-            ))}
-          </View>
-        )}
+              ))}
+
+              <Text style={[styles.sectionTitle, { marginTop: 24 }]}>⭐ Artigos Estratégicos</Text>
+              <Text style={styles.sectionDesc}>Aparecem com mais frequência nas peças práticas.</Text>
+              {ARTIGOS_ESTRATEGICOS.map((bloco, i) => (
+                <TouchableOpacity
+                  key={i}
+                  style={styles.blocoCard}
+                  onPress={() => setArticuloExpandido(articuloExpandido === i ? null : i)}
+                >
+                  <View style={styles.blocoHeader}>
+                    <Text style={styles.blocoTitulo}>{bloco.disciplina}</Text>
+                    <Text style={styles.chevron}>{articuloExpandido === i ? '↑' : '↓'}</Text>
+                  </View>
+                  {articuloExpandido === i && bloco.artigos.map((art, j) => (
+                    <Text key={j} style={styles.artigoItem}>• {art}</Text>
+                  ))}
+                </TouchableOpacity>
+              ))}
+            </View>
+          )}
+
+        </View>
 
         <View style={{ height: 60 }} />
       </ScrollView>
@@ -581,7 +578,7 @@ Sempre cite o artigo exato, sua redação atualizada e o que a FGV costuma cobra
       {/* Modal: Nova Marcação */}
       <Modal visible={modalMarcar} animationType="slide" transparent>
         <View style={styles.modalOverlay}>
-          <View style={styles.modalCard}>
+          <View style={[styles.modalCard, isTablet && styles.modalCardTablet]}>
             <Text style={styles.modalTitulo}>🖊️ Marcar Artigo</Text>
 
             <Text style={styles.labelInput}>Legislação (ex: CF, CP, CLT)</Text>
@@ -681,16 +678,50 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1, borderBottomColor: '#FCD34D',
   },
   bannerText: { fontSize: 12, fontWeight: '700', color: '#92400E', textAlign: 'center' },
-  abasScroll: { backgroundColor: '#FFF', borderBottomWidth: 1, borderBottomColor: '#E2E8F0' },
-  abasContent: { paddingHorizontal: 20, paddingVertical: 14, gap: 8 },
+
+  abasWrap: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'flex-start',
+    backgroundColor: '#FFF',
+    borderBottomWidth: 1,
+    borderBottomColor: '#E2E8F0',
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    gap: 8,
+  },
+  abasWrapTablet: {
+    paddingHorizontal: 32,
+    paddingVertical: 16,
+    gap: 12,
+  },
   aba: {
-    paddingVertical: 10, paddingHorizontal: 16, borderRadius: 12,
-    backgroundColor: '#F1F5F9', alignItems: 'center',
+    height: 40,
+    paddingHorizontal: 16,
+    borderRadius: 12,
+    backgroundColor: '#F1F5F9',
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexGrow: 0,
+    flexShrink: 0,
+  },
+  abaTablet: {
+    height: 48,
+    paddingHorizontal: 22,
   },
   abaAtiva: { backgroundColor: '#4F46E5' },
   abaText: { fontSize: 12, fontWeight: '700', color: '#64748B' },
   abaTextAtiva: { color: '#FFF' },
+
   scroll: { flex: 1 },
+
+  contentWrap: { width: '100%' },
+  contentWrapTablet: {
+    maxWidth: 720,
+    alignSelf: 'center',
+    width: '100%',
+  },
+
   section: { paddingHorizontal: 20, paddingTop: 24 },
   sectionTitle: { fontSize: 17, fontWeight: '800', color: '#1E293B', marginBottom: 6 },
   sectionDesc: { fontSize: 13, color: '#64748B', marginBottom: 16, lineHeight: 20 },
@@ -736,7 +767,6 @@ const styles = StyleSheet.create({
   },
   previewText: { fontSize: 13, color: '#3730A3', lineHeight: 18 },
 
-  // Marcações
   marcacoesHeader: {
     flexDirection: 'row', justifyContent: 'space-between',
     alignItems: 'flex-start', marginBottom: 16,
@@ -780,7 +810,6 @@ const styles = StyleSheet.create({
   },
   btnExcluirText: { color: '#EF4444', fontWeight: '800', fontSize: 12 },
 
-  // Técnica
   alertCard: {
     backgroundColor: '#FFF', borderRadius: 16, padding: 18,
     marginBottom: 24, borderWidth: 1.5, borderColor: '#E2E8F0',
@@ -814,13 +843,18 @@ const styles = StyleSheet.create({
   blocoHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   blocoTitulo: { fontSize: 14, fontWeight: '800', color: '#1E293B' },
 
-  // Modal
   modalOverlay: {
     flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'flex-end',
   },
   modalCard: {
     backgroundColor: '#FFF', borderTopLeftRadius: 24, borderTopRightRadius: 24,
     padding: 24, maxHeight: '90%',
+  },
+  modalCardTablet: {
+    maxWidth: 560,
+    width: '100%',
+    alignSelf: 'center',
+    borderRadius: 24,
   },
   modalTitulo: { fontSize: 18, fontWeight: '800', color: '#1E293B', marginBottom: 20 },
   labelInput: { fontSize: 12, fontWeight: '700', color: '#64748B', marginBottom: 6, marginTop: 12 },
