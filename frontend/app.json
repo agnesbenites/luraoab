@@ -6,12 +6,16 @@
     "version": "1.0.0",
     "orientation": "portrait",
     "userInterfaceStyle": "dark",
-    "platforms": ["android", "ios", "web"],
+    "platforms": [
+      "android",
+      "ios",
+      "web"
+    ],
     "owner": "luraoab",
     "runtimeVersion": "1.0.0",
     "android": {
       "package": "com.kaslee.luraoab",
-      "versionCode": 11
+      "versionCode": 13
     },
     "ios": {
       "runtimeVersion": "1.0.0"
